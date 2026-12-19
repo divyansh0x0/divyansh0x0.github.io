@@ -25,36 +25,77 @@ const modelConfig = computed(() =>
     slides.value.find((s): s is Extract<ProjectMediaSlide, { type: "model" }> => s.type === "model"),
 );
 
+type SlideDirection = "next" | "prev";
+
 const activeIndex = ref(0);
+const slideDirection = ref<SlideDirection>("next");
 const isHovered = ref(false);
 const userInteracted = ref(false);
-const videoLoaded = ref(false);
+const loadedVideos = ref<Record<string, boolean>>({});
 const mediaSlotRef = ref<HTMLElement | null>(null);
 
 const activeSlide = computed(() => slides.value[activeIndex.value]);
 const hasCarousel = computed(() => slides.value.length > 1);
+const slideTransitionName = computed(() => `slide-${slideDirection.value}`);
 
-const goTo = (index: number, manual = true) => {
+const goTo = (index: number, manual = true, direction?: SlideDirection) => {
     if (!slides.value.length) return;
-    if (manual) userInteracted.value = true;
-    activeIndex.value = ((index % slides.value.length) + slides.value.length) % slides.value.length;
+    if (manual) {
+        userInteracted.value = true;
+        stopAutoplay();
+    }
+    const nextIndex = ((index % slides.value.length) + slides.value.length) % slides.value.length;
+    if (nextIndex === activeIndex.value) return;
+    slideDirection.value = direction ?? (index > activeIndex.value ? "next" : "prev");
+    activeIndex.value = nextIndex;
 };
 
-const prev = () => goTo(activeIndex.value - 1, true);
-const next = () => goTo(activeIndex.value + 1, true);
+const prev = () => goTo(activeIndex.value - 1, true, "prev");
+const next = () => goTo(activeIndex.value + 1, true, "next");
+
+let touchStartX = 0;
+let touchStartY = 0;
+let swipeSuppressUntil = 0;
+
+const onTouchStart = (event: TouchEvent) => {
+    if (!hasCarousel.value || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+};
+
+const onTouchEnd = (event: TouchEvent) => {
+    if (!hasCarousel.value || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - touchStartX;
+    const dy = touch.clientY - touchStartY;
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        swipeSuppressUntil = performance.now() + 350;
+        if (dx < 0) next();
+        else prev();
+    }
+};
+
+const onSlotClickCapture = (event: MouseEvent) => {
+    if (performance.now() < swipeSuppressUntil) {
+        swipeSuppressUntil = 0;
+        event.stopPropagation();
+        event.preventDefault();
+    }
+};
 
 watch(
     () => props.project.id,
     () => {
         activeIndex.value = 0;
+        slideDirection.value = "next";
         userInteracted.value = false;
-        videoLoaded.value = false;
+        loadedVideos.value = {};
+        startAutoplay();
     },
 );
-
-watch(activeSlide, (slide) => {
-    if (slide?.type === "video") videoLoaded.value = false;
-});
 
 let timerId: number | undefined;
 let inViewport = true;
@@ -76,7 +117,7 @@ const startAutoplay = () => {
 
     timerId = window.setInterval(() => {
         if (!document.hidden && !isHovered.value && inViewport) {
-            goTo(activeIndex.value + 1, false);
+            goTo(activeIndex.value + 1, false, "next");
         }
     }, 3200);
 };
@@ -108,39 +149,53 @@ onUnmounted(() => {
         class="media-slot"
         @mouseenter="isHovered = true; stopAutoplay()"
         @mouseleave="isHovered = false; startAutoplay()"
+        @touchstart.passive="onTouchStart"
+        @touchend.passive="onTouchEnd"
+        @click.capture="onSlotClickCapture"
+        @keydown.left.stop.prevent="hasCarousel && prev()"
+        @keydown.right.stop.prevent="hasCarousel && next()"
     >
-        <CadViewer
-            v-if="modelConfig"
-            :stl-url="modelConfig.url"
-            :up-axis="modelConfig.upAxis ?? 'y'"
-            :active-view-index="activeSlide?.type === 'model' ? (activeSlide.viewIndex ?? 0) : 0"
-            :visible="activeSlide?.type === 'model'"
-        />
+        <Transition :name="slideTransitionName">
+            <div
+                v-if="activeSlide?.type === 'video' || activeSlide?.type === 'image'"
+                :key="activeIndex"
+                class="media-slide"
+            >
+                <video
+                    v-if="activeSlide.type === 'video'"
+                    :src="activeSlide.src"
+                    :poster="activeSlide.poster"
+                    muted
+                    autoplay
+                    loop
+                    playsinline
+                    class="media-element"
+                    :class="{ visible: loadedVideos[activeSlide.src] || Boolean(activeSlide.poster) }"
+                    @canplay="loadedVideos[activeSlide.src] = true"
+                />
 
-        <video
-            v-if="activeSlide?.type === 'video'"
-            :key="activeSlide.src"
-            :src="activeSlide.src"
-            :poster="activeSlide.poster"
-            muted
-            autoplay
-            loop
-            playsinline
-            class="media-element"
-            :class="{ visible: videoLoaded || Boolean(activeSlide.poster) }"
-            @canplay="videoLoaded = true"
-        />
+                <img
+                    v-else
+                    :src="activeSlide.src"
+                    :alt="activeSlide.alt || project.name"
+                    class="media-element visible"
+                    loading="lazy"
+                />
+            </div>
+        </Transition>
 
-        <img
-            v-else-if="activeSlide?.type === 'image'"
-            :key="activeSlide.src"
-            :src="activeSlide.src"
-            :alt="activeSlide.alt || project.name"
-            class="media-element visible"
-            loading="lazy"
-        />
+        <Transition v-if="modelConfig" :name="slideTransitionName">
+            <div v-show="activeSlide?.type === 'model'" class="media-slide">
+                <CadViewer
+                    :stl-url="modelConfig.url"
+                    :up-axis="modelConfig.upAxis ?? 'y'"
+                    :active-view-index="activeSlide?.type === 'model' ? (activeSlide.viewIndex ?? 0) : 0"
+                    :visible="activeSlide?.type === 'model'"
+                />
+            </div>
+        </Transition>
 
-        <span v-else-if="!slides.length" class="media-placeholder">Photo / Video</span>
+        <span v-if="!slides.length" class="media-placeholder">Photo / Video</span>
 
         <template v-if="hasCarousel">
             <button
@@ -192,6 +247,49 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     overflow: hidden;
+}
+
+.media-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+}
+
+.slide-next-enter-active,
+.slide-next-leave-active,
+.slide-prev-enter-active,
+.slide-prev-leave-active {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slide-next-enter-from {
+    transform: translate3d(100%, 0, 0);
+}
+
+.slide-next-leave-to {
+    transform: translate3d(-100%, 0, 0);
+}
+
+.slide-prev-enter-from {
+    transform: translate3d(-100%, 0, 0);
+}
+
+.slide-prev-leave-to {
+    transform: translate3d(100%, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .slide-next-enter-active,
+    .slide-next-leave-active,
+    .slide-prev-enter-active,
+    .slide-prev-leave-active {
+        transition: none;
+    }
 }
 
 .media-element {

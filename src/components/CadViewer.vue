@@ -416,6 +416,7 @@ watch(
     (isVisible) => {
         if (isVisible) redrawFn?.();
     },
+    { flush: "post" },
 );
 
 watch(
@@ -439,7 +440,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div v-show="visible" class="cad-viewer">
+    <div class="cad-viewer">
         <canvas ref="canvasRef" class="cad-canvas" :class="{ ready: status === 'ready' }" />
         <span v-if="status === 'loading'" class="cad-status">Loading 3D model…</span>
         <span v-else-if="status === 'error'" class="cad-status">3D model unavailable</span>

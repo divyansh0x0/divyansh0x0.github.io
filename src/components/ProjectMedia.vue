@@ -161,26 +161,46 @@ onUnmounted(() => {
                 :key="activeIndex"
                 class="media-slide"
             >
-                <video
-                    v-if="activeSlide.type === 'video'"
-                    :src="activeSlide.src"
-                    :poster="activeSlide.poster"
-                    muted
-                    autoplay
-                    loop
-                    playsinline
-                    class="media-element"
-                    :class="{ visible: loadedVideos[activeSlide.src] || Boolean(activeSlide.poster) }"
-                    @canplay="loadedVideos[activeSlide.src] = true"
-                />
+                <template v-if="activeSlide.type === 'video'">
+                    <video
+                        :src="activeSlide.src"
+                        :poster="activeSlide.poster"
+                        muted
+                        autoplay
+                        loop
+                        playsinline
+                        aria-hidden="true"
+                        class="media-backdrop"
+                        :class="{ visible: loadedVideos[activeSlide.src] || Boolean(activeSlide.poster) }"
+                    />
+                    <video
+                        :src="activeSlide.src"
+                        :poster="activeSlide.poster"
+                        muted
+                        autoplay
+                        loop
+                        playsinline
+                        class="media-element"
+                        :class="{ visible: loadedVideos[activeSlide.src] || Boolean(activeSlide.poster) }"
+                        @canplay="loadedVideos[activeSlide.src] = true"
+                    />
+                </template>
 
-                <img
-                    v-else
-                    :src="activeSlide.src"
-                    :alt="activeSlide.alt || project.name"
-                    class="media-element visible"
-                    loading="lazy"
-                />
+                <template v-else>
+                    <img
+                        :src="activeSlide.src"
+                        alt=""
+                        aria-hidden="true"
+                        class="media-backdrop visible"
+                        loading="lazy"
+                    />
+                    <img
+                        :src="activeSlide.src"
+                        :alt="activeSlide.alt || project.name"
+                        class="media-element visible"
+                        loading="lazy"
+                    />
+                </template>
             </div>
         </Transition>
 
@@ -254,6 +274,7 @@ onUnmounted(() => {
     inset: 0;
     width: 100%;
     height: 100%;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -292,7 +313,26 @@ onUnmounted(() => {
     }
 }
 
+.media-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.15);
+    filter: blur(24px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+
+    &.visible {
+        opacity: 0.65;
+    }
+}
+
 .media-element {
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     object-fit: contain;

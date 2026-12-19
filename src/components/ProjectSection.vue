@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import ProjectCard from "@/components/ProjectCard.vue";
-import { projects, type ProjectCategory } from "@/data/portfolio";
+import ProjectModal from "@/components/ProjectModal.vue";
+import { projects, type ProjectCategory, type ProjectItem } from "@/data/portfolio";
 
 type FilterValue = "all" | ProjectCategory;
 
@@ -13,6 +14,7 @@ const filters: { label: string; value: FilterValue }[] = [
 ];
 
 const activeFilter = ref<FilterValue>("all");
+const selectedState = ref<{ project: ProjectItem; sourceEl: HTMLElement | null } | null>(null);
 
 const filteredProjects = computed(() => {
     if (activeFilter.value === "all") return projects;
@@ -47,9 +49,16 @@ const filteredProjects = computed(() => {
                     v-for="project in filteredProjects"
                     :key="project.id"
                     :project="project"
+                    @select="selectedState = $event"
                 />
             </div>
         </div>
+
+        <ProjectModal
+            :project="selectedState?.project ?? null"
+            :source-el="selectedState?.sourceEl ?? null"
+            @close="selectedState = null"
+        />
     </section>
 </template>
 

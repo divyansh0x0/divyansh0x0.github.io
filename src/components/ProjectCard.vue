@@ -1,42 +1,36 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { Icon } from "@iconify/vue";
+import ProjectMedia from "@/components/ProjectMedia.vue";
 import type { ProjectItem } from "@/data/portfolio";
 
-defineProps<{
+const props = defineProps<{
     project: ProjectItem;
 }>();
 
-const videoLoaded = ref(false);
+const emit = defineEmits<{
+    select: [payload: { project: ProjectItem; sourceEl: HTMLElement | null }];
+}>();
+
+const cardRef = ref<HTMLElement | null>(null);
+
+const openDetails = () => {
+    emit("select", { project: props.project, sourceEl: cardRef.value });
+};
 </script>
 
 <template>
-    <article class="project-card">
-        <div class="media-slot">
-            <template v-if="project.video">
-                <video
-                    :src="project.video"
-                    muted
-                    autoplay
-                    loop
-                    playsinline
-                    class="media-element"
-                    :class="{ visible: videoLoaded }"
-                    @canplay="videoLoaded = true"
-                />
-            </template>
-            <template v-else-if="project.image">
-                <img
-                    :src="project.image"
-                    :alt="project.name"
-                    class="media-element visible"
-                    loading="lazy"
-                />
-            </template>
-            <template v-else>
-                <span class="media-placeholder">Photo / Video</span>
-            </template>
-        </div>
+    <article
+        ref="cardRef"
+        class="project-card"
+        tabindex="0"
+        role="button"
+        :aria-label="`Open details for ${project.name}`"
+        @click="openDetails"
+        @keydown.enter.self="openDetails"
+        @keydown.space.self.prevent="openDetails"
+    >
+        <ProjectMedia :project="project" />
 
         <div class="card-body">
             <div class="card-header">
@@ -54,27 +48,32 @@ const videoLoaded = ref(false);
                 </li>
             </ul>
 
-            <div v-if="project.github || project.demo" class="card-links">
-                <a
-                    v-if="project.github"
-                    :href="project.github"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="link-pill"
-                >
-                    <Icon icon="mdi:github" />
-                    <span>GitHub</span>
-                </a>
-                <a
-                    v-if="project.demo"
-                    :href="project.demo"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="link-pill"
-                >
-                    <Icon icon="mdi:open-in-new" />
-                    <span>Live</span>
-                </a>
+            <div class="card-footer">
+                <div v-if="project.github || project.demo" class="card-links">
+                    <a
+                        v-if="project.github"
+                        :href="project.github"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="link-pill"
+                        @click.stop
+                    >
+                        <Icon icon="mdi:github" />
+                        <span>GitHub</span>
+                    </a>
+                    <a
+                        v-if="project.demo"
+                        :href="project.demo"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="link-pill"
+                        @click.stop
+                    >
+                        <Icon icon="mdi:open-in-new" />
+                        <span>Live</span>
+                    </a>
+                </div>
+                <span class="details-hint">Details →</span>
             </div>
         </div>
     </article>
@@ -87,37 +86,16 @@ const videoLoaded = ref(false);
     border-radius: var(--radius);
     background-color: var(--bg-surface);
     overflow: hidden;
+    cursor: pointer;
     transition: background-color var(--transition);
-}
 
-.media-slot {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background-color: var(--bg-surface-alt);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-}
+    &:hover {
+        background-color: var(--bg-surface-alt);
 
-.media-element {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-
-    &.visible {
-        opacity: 1;
+        .details-hint {
+            color: var(--text-primary);
+        }
     }
-}
-
-.media-placeholder {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--text-muted);
 }
 
 .card-body {
@@ -173,11 +151,18 @@ const videoLoaded = ref(false);
     font-size: 0.75rem;
 }
 
+.card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
 .card-links {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 0.25rem;
 }
 
 .link-pill {
@@ -194,5 +179,13 @@ const videoLoaded = ref(false);
     &:hover {
         background-color: var(--bg-surface-hover);
     }
+}
+
+.details-hint {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    transition: color var(--transition);
 }
 </style>

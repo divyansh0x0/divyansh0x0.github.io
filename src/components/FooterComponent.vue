@@ -3,8 +3,9 @@ import { Icon } from "@iconify/vue";
 import { profile } from "@/data/portfolio";
 
 const links = [
-    { label: "GitHub", href: profile.github, icon: "mdi:github" },
-    { label: "LinkedIn", href: profile.linkedin, icon: "mdi:linkedin" },
+    { label: "GitHub", href: profile.github, icon: "mdi:github", external: true },
+    { label: "LinkedIn", href: profile.linkedin, icon: "mdi:linkedin", external: true },
+    { label: profile.email, href: `mailto:${profile.email}`, icon: "mdi:email-outline", external: false },
 ];
 </script>
 
@@ -22,8 +23,8 @@ const links = [
                         v-for="link in links"
                         :key="link.label"
                         :href="link.href"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        :target="link.external ? '_blank' : undefined"
+                        :rel="link.external ? 'noopener noreferrer' : undefined"
                         class="footer-link"
                     >
                         <Icon :icon="link.icon" />

@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { Icon } from "@iconify/vue";
-import CadBackground from "@/components/CadBackground.vue";
-import { heroModel, profile } from "@/data/portfolio";
+import { profile } from "@/data/portfolio";
 </script>
 
 <template>
     <section id="top" class="hero">
-        <CadBackground :stl-url="heroModel.stlUrl" :up-axis="heroModel.upAxis" />
-
         <div class="container hero-inner">
             <p class="tagline">{{ profile.tagline }}</p>
             <h1 class="hero-name">{{ profile.name }}</h1>
@@ -34,6 +31,14 @@ import { heroModel, profile } from "@/data/portfolio";
                     title="LinkedIn"
                 >
                     <Icon icon="mdi:linkedin" />
+                </a>
+                <a
+                    :href="`mailto:${profile.email}`"
+                    class="btn btn-secondary btn-icon"
+                    aria-label="Email"
+                    :title="profile.email"
+                >
+                    <Icon icon="mdi:email-outline" />
                 </a>
             </div>
         </div>

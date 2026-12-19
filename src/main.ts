@@ -4,7 +4,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { routes } from './router'
 
 const router = createRouter({
-    history: createWebHistory('/'), // IMPORTANT for GitHub Pages
+    history: createWebHistory(import.meta.env.BASE_URL),
     routes,
 })
 

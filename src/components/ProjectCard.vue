@@ -1,239 +1,198 @@
 <script setup lang="ts">
-import { PropType, ref } from "vue";
-import type { ProjectData } from "@/lib/ProjectData";
+import { ref } from "vue";
 import { Icon } from "@iconify/vue";
-import ChamferCard from "@/components/ChamferCard.vue";
+import type { ProjectItem } from "@/data/portfolio";
 
-defineProps({
-    project: {
-        type: Object as PropType<ProjectData>,
-        required: true,
-    },
-});
+defineProps<{
+    project: ProjectItem;
+}>();
 
 const videoLoaded = ref(false);
 </script>
 
 <template>
-    <ChamferCard class="project-card-custom" :borderEnabled="true" :title="project.name">
-        <div class="project-card-details">
-            <div class="meta-row">
-                <span class="status-indicator" :class="project.status">{{ project.status }}</span>
-                <span class="date">{{ project.date }}</span>
-            </div>
-
-            <p class="about-text">{{ project.about }}</p>
-
-            <div class="tech-section">
-                <span class="section-label">FEATURES:</span>
-                <ul class="features-wrapper">
-                    <li
-                        v-for="skill in project.features"
-                        :key="skill"
-                        class="feature"
-                    >
-                        {{ skill }}
-                    </li>
-                </ul>
-            </div>
-
-            <div v-if="project.video.length > 0" class="video-wrapper">
-                <div class="video-skeleton" :class="{ hidden: videoLoaded }">
-                    <div class="shimmer" />
-                </div>
+    <article class="project-card">
+        <div class="media-slot">
+            <template v-if="project.video">
                 <video
-                    :src="`./videos/${project.video}`"
+                    :src="project.video"
                     muted
                     autoplay
                     loop
                     playsinline
-                    class="project-video"
+                    class="media-element"
                     :class="{ visible: videoLoaded }"
                     @canplay="videoLoaded = true"
                 />
+            </template>
+            <template v-else-if="project.image">
+                <img
+                    :src="project.image"
+                    :alt="project.name"
+                    class="media-element visible"
+                    loading="lazy"
+                />
+            </template>
+            <template v-else>
+                <span class="media-placeholder">Photo / Video</span>
+            </template>
+        </div>
+
+        <div class="card-body">
+            <div class="card-header">
+                <h3 class="project-title">{{ project.name }}</h3>
+                <span v-if="project.date || project.status" class="meta-tag">
+                    {{ project.date || project.status }}
+                </span>
             </div>
 
-            <div class="links">
+            <p class="project-summary">{{ project.summary }}</p>
+
+            <ul class="specs-list">
+                <li v-for="spec in project.specs" :key="spec" class="spec-chip">
+                    {{ spec }}
+                </li>
+            </ul>
+
+            <div v-if="project.github || project.demo" class="card-links">
                 <a
-                target="_blank"
-                rel="noopener noreferrer"
-                v-if="project.githubRepo"
-                :href="project.githubRepo"
-                :aria-label="`View ${project.name} on GitHub`"
+                    v-if="project.github"
+                    :href="project.github"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="link-pill"
                 >
-                <Icon icon="mdi:github" />
+                    <Icon icon="mdi:github" />
+                    <span>GitHub</span>
                 </a>
                 <a
-                target="_blank"
-                rel="noopener noreferrer"
-                v-if="project.sitelink"
-                :href="project.sitelink"
-                :aria-label="`View ${project.name} website`"
+                    v-if="project.demo"
+                    :href="project.demo"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="link-pill"
                 >
-                <Icon icon="streamline-plump:web" />
+                    <Icon icon="mdi:open-in-new" />
+                    <span>Live</span>
                 </a>
             </div>
         </div>
-    </ChamferCard>
+    </article>
 </template>
 
 <style scoped lang="scss">
-.project-card-custom {
-    flex: 1;
-    min-width: 50ch;
-    max-width: 80ch;
-    transition: transform var(--transition-speed) ease;
-
-    &:hover {
-        transform: scale(1.02);
-    }
-}
-
-.project-card-details {
+.project-card {
     display: flex;
     flex-direction: column;
-    flex: 1; /* Stretch to fill the card */
-    gap: var(--spacing-md);
+    border-radius: var(--radius);
+    background-color: var(--bg-surface);
+    overflow: hidden;
+    transition: background-color var(--transition);
 }
 
-.meta-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-.status-indicator {
-    padding: 2px 6px;
-    background-color: var(--color-surface-container-highest);
-    color: var(--color-primary);
-    border-left: 3px solid var(--color-primary);
-    text-transform: uppercase;
-
-    &.completed {
-        color: var(--color-tertiary); /* Cyan */
-        border-left-color: var(--color-tertiary);
-    }
-}
-
-.date {
-    color: var(--color-on-surface);
-    opacity: 0.6;
-}
-
-.about-text {
-    font-size: 1rem;
-    color: var(--color-on-background);
-    line-height: 1.4;
-    margin: 0;
-}
-
-.tech-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
-    flex: 1;
-}
-
-.section-label {
-    font-size: 1rem;
-    font-weight: 900;
-    color: var(--color-secondary);
-    }
-
-.features-wrapper {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-xs);
-
-    .feature {
-        font-size: 1rem;
-        background-color: #000;
-        color: var(--color-primary);
-        width: 100%;
-        padding: 2px 8px;
-        font-family: var(--font-body);
-    }
-}
-
-.video-wrapper {
+.media-slot {
     position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
+    background-color: var(--bg-surface-alt);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
-    background-color: #000;
 }
 
-.video-skeleton {
-    position: absolute;
-    inset: 0;
-    background-color: var(--color-surface-container-highest);
-    transition: opacity 0.4s ease;
-
-    &.hidden {
-        opacity: 0;
-        pointer-events: none;
-    }
-}
-
-.shimmer {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-            90deg,
-            transparent 0%,
-            color-mix(in srgb, var(--color-primary) 8%, transparent) 50%,
-            transparent 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.6s infinite;
-}
-
-@keyframes shimmer {
-    0%   { background-position: -200% 0; }
-    100% { background-position:  200% 0; }
-}
-
-.project-video {
-    position: absolute;
-    inset: 0;
+.media-element {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
     opacity: 0;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.3s ease;
 
     &.visible {
         opacity: 1;
     }
 }
 
-.links {
-    display: flex;
-    gap: var(--spacing-md);
-    padding-top: var(--spacing-md);
-    border-top: 1px solid var(--color-border);
-
-    a {
-        font-size: 1.5rem;
-        color: var(--color-on-surface);
-        transition: all var(--transition-speed) ease;
-        &:hover {
-            color: var(--color-primary);
-            transform: translateY(-2px);
-        }
-    }
+.media-placeholder {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
 }
 
-@media screen and (max-width: 1024px) {
-    .project-card-custom {
-        max-width: 100%;
-        min-width: unset;
+.card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.75rem;
+    padding: 1.25rem;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.project-title {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+}
+
+.meta-tag {
+    flex-shrink: 0;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius);
+    background-color: var(--bg-surface-alt);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: capitalize;
+}
+
+.project-summary {
+    font-size: 0.925rem;
+    color: var(--text-secondary);
+    flex: 1;
+}
+
+.specs-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.spec-chip {
+    padding: 0.25rem 0.55rem;
+    border-radius: var(--radius);
+    background-color: var(--bg-surface-alt);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+}
+
+.card-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.link-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: var(--radius);
+    background-color: var(--bg-surface-alt);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    transition: background-color var(--transition);
+
+    &:hover {
+        background-color: var(--bg-surface-hover);
     }
 }
 </style>

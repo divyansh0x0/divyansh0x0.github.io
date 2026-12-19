@@ -1,119 +1,51 @@
 <script setup lang="ts">
-import type { ProjectData } from "@/lib/ProjectData";
+import { computed, ref } from "vue";
 import ProjectCard from "@/components/ProjectCard.vue";
+import { projects, type ProjectCategory } from "@/data/portfolio";
 
-interface ProjectCategory {
-    name: string;
-    details: string;
-    projects: ProjectData[];
-}
+type FilterValue = "all" | ProjectCategory;
 
-const earlyProjects: ProjectData[] = [
-    {
-        name: "Quartz - Music Player",
-        about: "A desktop music player built in Java using GStreamer for audio playback and Swing for the UI. The main technical focus was dynamic theming — the interface extracts the dominant color palette from album art and rebuilds its entire color scheme on the fly.",
-        thumbnail: "quartz.png",
-        video: "quartz.mp4",
-        date: "2022",
-        status: "completed",
-        features: [
-            "Borderless custom window with a fully hand-built Swing UI — no default OS chrome",
-            "Album art color extraction that drives real-time UI retheming",
-            "Built-in audio visualizer with customizable rendering parameters",
-            "Local library management with fast track indexing and playback state persistence",
-        ],
-        githubRepo: "https://github.com/divyansh0x0/quartz",
-        sitelink: "",
-    },
-    {
-        name: "JPhysicsEngine",
-        about: "A 2D physics simulation engine written from scratch in Java. Built to explore rigid body dynamics, collision detection, and real-time rendering — without relying on any physics library.",
-        thumbnail: "physics_engine.png",
-        video: "physics_engine.mp4",
-        date: "2023",
-        status: "completed",
-        features: [
-            "Real-time simulation of 2D rigid body physics including velocity, gravity, and friction",
-            "Collision detection and response across multiple geometric primitives",
-            "Custom-built GUI for creating and manipulating objects in the simulation at runtime",
-        ],
-        githubRepo: "https://github.com/divyansh0x0/JPhysicsEngine",
-        sitelink: "",
-    },
-    {
-        name: "JCalc - Advanced Calculator",
-        about: "A mathematical expression parser and evaluator written in Java. The core challenge was building a proper parser that handles operator precedence, implicit multiplication, nested expressions, and standard math functions without ambiguity.",
-        thumbnail: "jcalc.png",
-        video: "jcalc.mp4",
-        date: "2024",
-        status: "completed",
-        features: [
-            "Full support for trig, logarithms, and other standard math functions",
-            "Handles implicit multiplication (e.g. 2(3+4)) and nested bracket expressions correctly",
-            "Recursive descent parsing with step-by-step evaluation for accurate results",
-        ],
-        githubRepo: "https://github.com/divyansh0x0/JCalc",
-        sitelink: "",
-    },
+const filters: { label: string; value: FilterValue }[] = [
+    { label: "All", value: "all" },
+    { label: "Robotics", value: "robotics" },
+    { label: "Mechanical", value: "mechanical" },
+    { label: "Software", value: "software" },
 ];
 
-const currentProjects: ProjectData[] = [
-    {
-        name: "Algo - Algorithm Visualizer",
-        about: "A browser-based algorithm visualization tool, built entirely client-side. The core of the project is YASL — a custom scripting language with its own lexer, parser, and interpreter — designed specifically for writing visual, step-by-step algorithm logic.",
-        thumbnail: "algo.png",
-        video: "algo.webm",
-        date: "2025",
-        status: "ongoing",
-        features: [
-            "Embedded code editor built into the browser with syntax support for YASL",
-            "YASL: a purpose-built scripting language with its own lexer, parser, and runtime interpreter",
-            "HTML Canvas renderer for smooth, frame-by-frame visualization of array and graph operations",
-            "Step-through execution mode that pauses and replays code state in real time",
-            "Fully client-side — no backend, no build step required to run",
-            "Built ground-up as a frontend architecture exercise, not assembled from existing visualization libraries",
-        ],
-        githubRepo: "https://github.com/divyansh0x0/algo",
-        sitelink: "https://divyansh0x0.github.io/algo",
-    },
-];
-const allProjects: ProjectCategory[] = [
-    {
-        name: "Featured Project - 2025 onwards",
-        details:
-            "Project developed during my BTech program. The codebase is significantly more robust, structured, and designed with collaboration and scalability in mind.",
-        projects: currentProjects,
-    },
-    {
-        name: "Early Projects - 2022 to 2024",
-        details:
-            "Projects developed during my school years. The code is unrefined and a lot of bugs are present. These projects were one of the best learning experiences for me.",
-        projects: earlyProjects,
-    },
-];
+const activeFilter = ref<FilterValue>("all");
+
+const filteredProjects = computed(() => {
+    if (activeFilter.value === "all") return projects;
+    return projects.filter((item) => item.category === activeFilter.value);
+});
 </script>
 
 <template>
-    <section
-        id="projects"
-        class="projects-section"
-    >
-        <div class="section-header">
-            <h2>Work & Projects</h2>
-        </div>
-        <div
-            v-for="(projectCat) in allProjects"
-            :key="projectCat.name"
-            class="project-category"
-        >
-            <div class="category-header">
-                <h3>{{ projectCat.name }}</h3>
-                <p class="cat-details">{{ projectCat.details }}</p>
+    <section id="projects" class="section-block">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Projects</h2>
+
+                <div class="filter-bar" role="tablist" aria-label="Project categories">
+                    <button
+                        v-for="filter in filters"
+                        :key="filter.value"
+                        type="button"
+                        role="tab"
+                        :aria-selected="activeFilter === filter.value"
+                        class="filter-tab"
+                        :class="{ active: activeFilter === filter.value }"
+                        @click="activeFilter = filter.value"
+                    >
+                        {{ filter.label }}
+                    </button>
+                </div>
             </div>
-            <div class="project-cards-container">
+
+            <div class="projects-grid">
                 <ProjectCard
-                    v-for="project in projectCat.projects"
-                    :key="project.name"
+                    v-for="project in filteredProjects"
+                    :key="project.id"
                     :project="project"
                 />
             </div>
@@ -122,82 +54,54 @@ const allProjects: ProjectCategory[] = [
 </template>
 
 <style scoped lang="scss">
-.projects-section {
-    background-color: transparent;
+.section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+
+    .section-title {
+        margin-bottom: 0;
+    }
 }
 
-.section-label {
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 900;
-    color: var(--color-secondary);
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.filter-tab {
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--radius);
+    background-color: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color var(--transition), color var(--transition);
+
+    &:hover {
+        background-color: var(--bg-surface-alt);
+        color: var(--text-primary);
     }
 
-.section-header {
-    width: 100%;
-    margin-bottom: var(--spacing-xl);
+    &.active {
+        background-color: var(--accent-bg);
+        color: var(--accent-text);
+    }
 }
 
-.project-category {
-    width: 100%;
-    padding: var(--padding-lg) 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.category-header {
-    margin-bottom: var(--spacing-lg);
-    background-color: transparent;
-    padding-top: var(--spacing-md);
-    padding-bottom: var(--spacing-md);
-}
-
-.cat-meta {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-md);
-    margin-bottom: var(--spacing-xs);
-}
-
-.cat-index {
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--color-primary);
-}
-
-.cat-line {
-    flex: 1;
-    height: 1px;
-    background-color: var(--color-border);
-}
-
-.category-header h3 {
-    padding-top: 0;
-    color: var(--color-on-background);
-    margin: 0;
-    font-size: 1.5rem;
-}
-
-.cat-details {
-    margin: 0;
-    margin-top: var(--spacing-sm);
-    font-size: 1rem;
-    color: var(--color-on-surface);
-    opacity: 0.8;
-    max-width: 80ch;
-}
-
-.project-cards-container {
+.projects-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(50ch, 1fr));
-    gap: var(--spacing-xl);
-    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
 }
-@media screen and (max-width: 1024px) {
-    .project-cards-container {
+
+@media (max-width: 768px) {
+    .projects-grid {
         grid-template-columns: 1fr;
-        width: 100%;
     }
 }
 </style>

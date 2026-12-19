@@ -1,201 +1,108 @@
-<script lang="ts" setup>
-import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
+<script setup lang="ts">
 import { Icon } from "@iconify/vue";
+import { useTheme } from "@/lib/useTheme";
 
-const page_links = [
-    { name: "About", href: "#hero", description: "Read about me" },
-    { name: "Projects", href: "#projects", description: "Read about my project" },
-    { name: "Contact", href: "#footer", description: "Read how you can contact me" },
+const { theme, toggleTheme } = useTheme();
+
+const navLinks = [
+    { label: "Experience", href: "#experience" },
+    { label: "Projects", href: "#projects" },
+    { label: "Contact", href: "#contact" },
 ];
-
-const social_links = [
-    {
-        name: "Github",
-        href: "https://www.github.com/divyansh0x0",
-        icon: "mdi:github",
-        description: "Go to my github page",
-    },
-];
-
-const activeIndex = ref(0);
-const navLinksRef = ref<HTMLElement[]>([]);
-const sliderWidth = ref('0px');
-const sliderLeft = ref('0px');
-
-const updateSlider = async (index: number) => {
-    activeIndex.value = index;
-    await nextTick();
-    
-    const activeEl = navLinksRef.value[index];
-    // Need to handle DOM elements properly, ensuring it's the anchor tag
-    if (activeEl instanceof HTMLElement) {
-        sliderWidth.value = `${activeEl.offsetWidth}px`;
-        sliderLeft.value = `${activeEl.offsetLeft}px`;
-    }
-};
-
-onMounted(() => {
-    setTimeout(() => updateSlider(0), 100);
-
-    const handleScroll = () => {
-        const scrollPosition = window.scrollY + window.innerHeight / 2;
-        const isAtBottom = (window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50;
-        
-        if (isAtBottom) {
-            updateSlider(page_links.length - 1);
-            return;
-        }
-
-        let found = false;
-        for (let i = page_links.length - 1; i >= 0; i--) {
-            const section = document.querySelector(page_links[i].href);
-            if (section instanceof HTMLElement) {
-                if (section.offsetTop <= scrollPosition) {
-                    updateSlider(i);
-                    found = true;
-                    break;
-                }
-            }
-        }
-        if (!found) updateSlider(0);
-    };
-    
-    window.addEventListener('scroll', handleScroll);
-    window.addEventListener('resize', () => updateSlider(activeIndex.value));
-    
-    onUnmounted(() => {
-        window.removeEventListener('scroll', handleScroll);
-        window.removeEventListener('resize', () => updateSlider(activeIndex.value));
-    });
-});
 </script>
 
 <template>
-    <nav class="navbar">
-        <div class="nav-container page-nav">
-            <div class="nav-slider" :style="{ width: sliderWidth, transform: `translateX(${sliderLeft})` }"></div>
-            <ul class="page-links">
-                <li v-for="(link, index) in page_links" :key="link.name">
-                    <a
-                        ref="navLinksRef"
-                        :aria-label="link.description"
-                        class="nav-link"
-                        :class="{'nav-link-active': activeIndex === index}"
-                        :href="link.href"
-                        @click="updateSlider(index)"
-                    >
-                        {{ link.name }}
-                    </a>
-                </li>
-            </ul>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#top" class="brand">Divyansh</a>
+
+            <nav class="nav-links" aria-label="Primary">
+                <a
+                    v-for="link in navLinks"
+                    :key="link.href"
+                    :href="link.href"
+                    class="nav-item"
+                >
+                    {{ link.label }}
+                </a>
+            </nav>
+
+            <button
+                type="button"
+                class="theme-toggle"
+                :aria-label="`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`"
+                @click="toggleTheme"
+            >
+                <Icon :icon="theme === 'dark' ? 'mdi:weather-sunny' : 'mdi:weather-night'" />
+                <span>{{ theme === "dark" ? "Light" : "Dark" }}</span>
+            </button>
         </div>
-        <div class="nav-container social-nav">
-            <ul class="social-links">
-                <li v-for="link in social_links" :key="link.name">
-                    <a
-                        class="social-link"
-                        :href="link.href"
-                        :aria-label="link.description"
-                        target="_blank"
-                    >
-                        <Icon class="icon" :icon="link.icon"></Icon>
-                    </a>
-                </li>
-            </ul>
-        </div>
-    </nav>
+    </header>
 </template>
 
 <style scoped lang="scss">
-.navbar {
-    position: fixed;
-    top: var(--spacing-md);
-    left: var(--spacing-lg);
-    right: var(--spacing-lg);
-    z-index: 999;
-    display: flex;
-    justify-content: space-between;
-    pointer-events: none; 
-}
-
-.nav-container {
-    pointer-events: auto;
-    background-color: var(--color-background); /* Solid TUI background */
-    border: var(--border-thickness) solid var(--color-primary); /* High contrast border */
-    position: relative;
-    /* Blocky terminal aesthetic, removing chamfer or keeping it strict */
-    box-shadow: 4px 4px 0px rgba(252, 238, 10, 0.2);
-}
-
-.page-nav {
-    padding: 0;
-}
-
-.nav-slider {
-    position: absolute;
+.site-header {
+    position: sticky;
     top: 0;
-    bottom: 0;
-    left: 0;
-    height: 100%;
-    /* Highlight block for active element */
-    background-color: var(--color-primary);
-    transition: transform 0.15s cubic-bezier(0, 0.5, 0.5, 1), width 0.15s cubic-bezier(0, 0.5, 0.5, 1);
-    z-index: 0;
+    z-index: 50;
+    background-color: var(--bg-page);
+    transition: background-color var(--transition);
 }
 
-.page-links,
-.social-links {
-    display: flex;
-    list-style: none;
-    position: relative;
-    z-index: 1;
-    margin: 0;
-    padding: 0;
-}
-
-.nav-link {
-    display: block;
-    padding: var(--padding-sm) var(--padding-md);
-    font-family: var(--font-body); /* Monospace for TUI */
-    font-weight: 700;
-    text-transform: uppercase;
-        font-size: 1rem;
-    color: var(--color-primary);
-    transition: color 0.1s ease;
-    cursor: pointer;
-
-    &:hover {
-        background-color: rgba(252, 238, 10, 0.1);
-    }
-}
-
-.nav-link-active {
-    color: var(--color-on-primary);
-    
-    &:hover {
-        background-color: transparent;
-    }
-}
-
-.social-nav {
-    border-color: var(--color-border);
-    box-shadow: none;
-}
-
-.social-link {
-    padding: var(--padding-sm) var(--padding-md);
+.header-inner {
     display: flex;
     align-items: center;
-    color: var(--color-on-surface);
-    
+    justify-content: space-between;
+    gap: 1rem;
+    height: 4rem;
+}
+
+.brand {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text-primary);
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.nav-item {
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    transition: background-color var(--transition), color var(--transition);
+
     &:hover {
-        color: var(--color-primary);
-        background-color: rgba(252, 238, 10, 0.1);
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
     }
 }
 
-.icon {
-    width: 1.5em;
-    height: 1.5em;
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: background-color var(--transition);
+
+    &:hover {
+        background-color: var(--bg-surface-alt);
+    }
+}
+
+@media (max-width: 640px) {
+    .nav-item {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.85rem;
+    }
 }
 </style>
